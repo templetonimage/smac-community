@@ -738,7 +738,7 @@
       </a>
     </div>
 
-    <div id="dash-zoom-card-wrap" class="dash-animate" style="animation-delay:0.18s;margin-bottom:4px;"></div>
+    <!-- Live Zoom link card removed Dec 16, 2026: the coworking card below (with RSVP) is the only Zoom card on the dashboard -->
 
     <!-- ANALYTICS SNAPSHOT BANNER (appears during upload windows only) -->
     <div id="dash-snapshot-banner" class="dash-animate" style="animation-delay:0.20s;display:none;margin-bottom:14px;"></div>
@@ -13484,10 +13484,14 @@ window.rsvpCowork = async function(sessionId,calUrl,btn) {
     const already=await getDoc(_dc(db,`smac_coworking_sessions/${sessionId}/rsvps`,uid));
     if(already.exists()){showToast("Already RSVP'd!");loadCoworkCard();return;}
     await setDoc(_dc(db,`smac_coworking_sessions/${sessionId}/rsvps`,uid),{uid,name:currentUser.name,rsvpAt:Date.now()});
-    const registryId=currentUser.registryId||uid;
-    await updateDoc(_dc(db,'smac_registry',registryId),{points:increment(PTS_COWORK_RSVP)});
-    logCommunityPts(uid,currentUser.name,'Coworking RSVP',PTS_COWORK_RSVP);
-    showToast(`RSVP confirmed! +${PTS_COWORK_RSVP} pts`);
+    // Admin has no registry doc, so no points (writing to smac_registry/{uid} used to throw on the first click)
+    if(currentUser.isAdmin||!currentUser.registryId){
+      showToast("RSVP saved (admin account, no points)");
+    } else {
+      await updateDoc(_dc(db,'smac_registry',currentUser.registryId),{points:increment(PTS_COWORK_RSVP)});
+      logCommunityPts(uid,currentUser.name,'Coworking RSVP',PTS_COWORK_RSVP);
+      showToast(`RSVP confirmed! +${PTS_COWORK_RSVP} pts`);
+    }
     if(calUrl&&calUrl.startsWith('http')) window.open(calUrl,'_blank');
     loadCoworkCard();
   } catch(e){showToast("RSVP error: "+e.message);if(btn){btn.disabled=false;btn.textContent=`RSVP +${PTS_COWORK_RSVP} pts`;}}
